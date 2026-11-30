@@ -1,0 +1,60 @@
+services:
+  subscriptions:
+    build:
+      context: .
+      dockerfile: subscriptions_service/Dockerfile
+    container_name: fitlife-subscriptions
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: sqlite:////data/subscriptions.db
+    volumes:
+      - subscriptions_data:/data
+    restart: unless-stopped
+
+  booking:
+    build:
+      context: .
+      dockerfile: booking_service/Dockerfile
+    container_name: fitlife-booking
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_URL: sqlite:////data/booking.db
+      SUBSCRIPTIONS_URL: http://subscriptions:8001
+    volumes:
+      - booking_data:/data
+    depends_on:
+      - subscriptions
+    restart: unless-stopped
+
+  auth:
+    build:
+      context: .
+      dockerfile: auth_service/Dockerfile
+    container_name: fitlife-auth
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: sqlite:////data/auth.db
+    volumes:
+      - auth_data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: fitlife-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth
+      - booking
+      - subscriptions
+    restart: unless-stopped
+
+volumes:
+  auth_data:
+  booking_data:
+  subscriptions_data:
